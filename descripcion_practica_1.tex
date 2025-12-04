@@ -1,0 +1,244 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs} % Para tablas estéticas
+\usepackage{longtable} % Para tablas que ocupan más de una página
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+% Configuración de márgenes
+\geometry{
+    left=2.5cm,
+    right=2.5cm,
+    top=2.5cm,
+    bottom=2.5cm
+}
+
+\title{\textbf{Proyecto Final: Práctica 1}\\Analizador Léxico para un Diccionario Finito}
+\author{Universidad Politécnica de Chiapas \\ UP Chiapas – IDS \\ LENGUAJES Y AUTÓMATAS}
+\date{Cuatrimestre 7 \\ Fecha límite: 5 de diciembre del 2025}
+
+\begin{document}
+
+\maketitle
+
+\section*{Objetivo General}
+Desarrollar un programa que funcione como la primera fase de un compilador (Analizador Léxico o Scanner), utilizando un conjunto predefinido de palabras válidas (una base de datos o diccionario) para identificar y clasificar los tokens válidos en un texto de entrada.
+
+\section*{Conceptos Clave}
+\begin{itemize}
+    \item \textbf{Lenguajes Regulares:} El lenguaje de palabras válidas es regular.
+    \item \textbf{Autómata Finito Determinista (DFA):} Modelo teórico para reconocer lenguajes regulares.
+    \item \textbf{Lexema:} Cadena de caracteres en el código fuente que forma una unidad lógica (la palabra o token).
+    \item \textbf{Token:} Par (\texttt{tipo\_de\_token}, \texttt{lexema}).
+\end{itemize}
+
+\section*{Herramientas}
+\begin{itemize}
+    \item \textbf{Lenguaje de Programación:} Python (recomendado por su claridad, ideal para manejo de cadenas), o Java/C++, otro.
+    \item \textbf{Archivos de Entrada:}
+    \begin{itemize}
+        \item \texttt{diccionario.txt} (Base de Datos de Palabras Válidas).
+        \item \texttt{texto\_entrada.txt} (Texto a analizar).
+    \end{itemize}
+\end{itemize}
+
+\hrule
+\vspace{0.5cm}
+
+\section{FASE I: Preparación del Diccionario y Modelado Teórico}
+
+\subsection{Tarea 1.1: Creación del Diccionario}
+Crea el archivo \texttt{diccionario.txt} que contenga las siguientes palabras válidas, donde cada línea representa un token distinto:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tipo de Token} & \textbf{Lexema} \\
+\midrule
+KW\_SI & si \\
+KW\_SINO & sino \\
+KW\_MIENTRAS & mientras \\
+KW\_REPITE & repite \\
+KW\_HASTA & hasta \\
+KW\_INICIO & inicio \\
+KW\_FIN & fin \\
+KW\_IMPRIMIR & imprimir \\
+\midrule
+IDENTIFICADOR & (Reservado, sin ejemplos concretos) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Tarea 1.2: Modelado del Lenguaje Regular}
+Define la Expresión Regular que acepte el conjunto de palabras clave definidas en el diccionario.
+
+\begin{enumerate}
+    \item \textbf{Ejercicio Teórico:} Escribe una sola Expresión Regular ($R$) que represente el lenguaje de todas las palabras clave (\textit{si, sino, mientras, repite, hasta, inicio, fin, imprimir}).
+    \item \textbf{Diseño del DFA:} Diseña el Autómata Finito Determinista que reconozca esta expresión regular $R$. (Se deben dibujar y etiquetar los estados y transiciones).
+\end{enumerate}
+
+\subsubsection*{Diseño del DFA para Palabras Clave}
+Este DFA es una estructura tipo \textit{trie} (árbol de prefijos) para optimizar el reconocimiento de las palabras que comparten letras iniciales.
+
+\textbf{1. Componentes Formales}
+\begin{itemize}
+    \item \textbf{Estados ($Q$):} $q_0$ (Inicial) y todos los nodos intermedios y finales.
+    \item \textbf{Alfabeto ($\Sigma$):} $\{a, c, e, f, h, i, m, n, o, p, r, s, t\}$.
+    \item \textbf{Estado Inicial ($q_0$):} Inicio del procesamiento.
+    \item \textbf{Estados Finales ($F$):} Estados marcados con círculo doble ($q_{si}, q_{sino}, q_{fin}$, etc.).
+\end{itemize}
+
+\textbf{2. Diagrama de Transición (Tabla de Transiciones)}
+\textit{Nota: Los caminos no mostrados asumen transición a Estado de Error.}
+
+\begin{longtable}{l c l l}
+\toprule
+\textbf{Origen} & \textbf{Símbolo} & \textbf{Destino} & \textbf{Nota/Camino} \\
+\midrule
+\endhead
+$q_0$ & s & $q_1$ & Inicio 'si/sino' \\
+$q_0$ & m & $q_8$ & Inicio 'mientras' \\
+$q_0$ & r & $q_{15}$ & Inicio 'repite' \\
+$q_0$ & h & $q_{20}$ & Inicio 'hasta' \\
+$q_0$ & i & $q_{24}$ & Inicio 'inicio/imprimir' \\
+$q_0$ & f & $q_{35}$ & Inicio 'fin' \\
+$q_0$ & otros & Error & \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'si' / 'sino'}} \\
+$q_1$ & i & $q_{si}$ & \textbf{FINAL: si} \\
+$q_{si}$ & n & $q_2$ & Continuación a 'sino' \\
+$q_2$ & o & $q_{sino}$ & \textbf{FINAL: sino} \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'mientras'}} \\
+$q_8$ & i & $q_9$ & \\
+$q_9$ & e & $q_{10}$ & \\
+$q_{10}$ & n & $q_{11}$ & \\
+$q_{11}$ & t & $q_{12}$ & \\
+$q_{12}$ & r & $q_{13}$ & \\
+$q_{13}$ & a & $q_{14}$ & \\
+$q_{14}$ & s & $q_{mientras}$ & \textbf{FINAL: mientras} \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'repite'}} \\
+$q_{15}$ & e & $q_{16}$ & \\
+$q_{16}$ & p & $q_{17}$ & \\
+$q_{17}$ & i & $q_{18}$ & \\
+$q_{18}$ & t & $q_{19}$ & \\
+$q_{19}$ & e & $q_{repite}$ & \textbf{FINAL: repite} \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'hasta'}} \\
+$q_{20}$ & a & $q_{21}$ & \\
+$q_{21}$ & s & $q_{22}$ & \\
+$q_{22}$ & t & $q_{23}$ & \\
+$q_{23}$ & a & $q_{hasta}$ & \textbf{FINAL: hasta} \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'inicio' / 'imprimir'}} \\
+$q_{24}$ & n & $q_{25}$ & Hacia 'inicio' \\
+$q_{25}$ & i & $q_{26}$ & \\
+$q_{26}$ & c & $q_{27}$ & \\
+$q_{27}$ & i & $q_{28}$ & \\
+$q_{28}$ & o & $q_{inicio}$ & \textbf{FINAL: inicio} \\
+\cmidrule{2-4}
+$q_{24}$ & m & $q_{29}$ & Hacia 'imprimir' \\
+$q_{29}$ & p & $q_{30}$ & \\
+$q_{30}$ & r & $q_{31}$ & \\
+$q_{31}$ & i & $q_{32}$ & \\
+$q_{32}$ & m & $q_{33}$ & \\
+$q_{33}$ & i & $q_{34}$ & \\
+$q_{34}$ & r & $q_{imprimir}$ & \textbf{FINAL: imprimir} \\
+\midrule
+\multicolumn{4}{c}{\textit{Camino 'fin'}} \\
+$q_{35}$ & i & $q_{36}$ & \\
+$q_{36}$ & n & $q_{fin}$ & \textbf{FINAL: fin} \\
+\bottomrule
+\end{longtable}
+
+\textbf{3. Principio Operativo}
+\begin{enumerate}
+    \item El autómata comienza en $q_0$.
+    \item Al leer una letra, transiciona al estado correspondiente.
+    \item Si se lee una letra sin transición definida, la cadena es rechazada.
+    \item Si la cadena termina en un estado final (círculo doble), es aceptada.
+    \item Si la cadena termina en un estado no final, es rechazada.
+\end{enumerate}
+
+\section{FASE II: Desarrollo del Programa Analizador Léxico}
+
+\subsection{Tarea 2.1: Implementación del Lector del Diccionario}
+\begin{itemize}
+    \item Escribe una función que lea \texttt{diccionario.txt}.
+    \item Almacena las palabras en una estructura eficiente (ej. Hash Map/Diccionario).
+    \item \textit{Nota:} Las claves actúan como etiquetas para recuperar valores rápidamente ($O(1)$).
+\end{itemize}
+
+\subsection{Tarea 2.2: Definición de Patrones Adicionales}
+Define el patrón para un \textbf{IDENTIFICADOR} válido.
+\begin{itemize}
+    \item \textbf{Ejemplo:} \texttt{[a-z][a-z0-9]*} (Letra minúscula seguida de letras o números).
+    \item \textbf{Requisito:} Debe generar su propia expresión regular (diferente al ejemplo).
+\end{itemize}
+
+\subsection{Tarea 2.3: Implementación del Proceso de Identificación}
+El programa debe iterar sobre \texttt{texto\_entrada.txt} palabra por palabra:
+\begin{enumerate}
+    \item \textbf{Paso A (Palabra Clave):} Verificar existencia en el Hash Map. Si existe $\rightarrow$ Token de palabra clave.
+    \item \textbf{Paso B (Identificador):} Si no es clave, verificar RegEx de Identificador. Si cumple $\rightarrow$ IDENTIFICADOR.
+    \item \textbf{Paso C (Error Léxico):} Si no es ninguno de los anteriores $\rightarrow$ ERROR\_LEXICO.
+\end{enumerate}
+
+\section{FASE III: Salida y Verificación}
+
+\subsection{Tarea 3.1: Generación del Archivo de Salida}
+Generar \texttt{tokens\_salida.txt} listando el resultado (Token, Lexema).
+
+\subsection{Tarea 3.2: Pruebas con Texto de Entrada}
+\textbf{Ejemplo de entrada:}
+\begin{verbatim}
+si contador es_mayor Que diez inicio mientras repite imprimir saludo hasta contador fin
+\end{verbatim}
+
+\textbf{Salida Esperada:}
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Token} & \textbf{Lexema} \\
+\midrule
+KW\_SI & si \\
+IDENTIFICADOR & contador \\
+ERROR\_LEXICO & es\_mayor \\
+ERROR\_LEXICO & Que \\
+IDENTIFICADOR & diez \\
+KW\_INICIO & inicio \\
+KW\_MIENTRAS & mientras \\
+KW\_REPITE & repite \\
+KW\_IMPRIMIR & imprimir \\
+IDENTIFICADOR & saludo \\
+KW\_HASTA & hasta \\
+IDENTIFICADOR & contador \\
+KW\_FIN & fin \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Documentación y Entrega}
+El equipo debe entregar un reporte de práctica que incluya:
+\begin{enumerate}
+    \item \textbf{Portada:} Datos de la Escuela, Carrera, Cuatrimestre, Materia, Actividad, e integrantes con matrícula.
+    \item \textbf{Código Fuente:} O enlace al repositorio (GitHub).
+    \item \textbf{Diseño del DFA:} Diagrama generado para las palabras clave (Tarea 1.2).
+    \item \textbf{Descripción de Regex:} Detalle de las expresiones utilizadas.
+    \item \textbf{Archivo de salida:} \texttt{tokens\_salida.txt}.
+    \item \textbf{Informe breve:}
+    \begin{itemize}
+        \item Justificación de la estructura de datos seleccionada (Hash Map).
+        \item Explicación de la simulación del Autómata Finito.
+    \end{itemize}
+    \item \textbf{Conclusiones:} Sobre el desarrollo y relación con la materia.
+    \item \textbf{Presentación:} Mostrar el proyecto corriendo en clase.
+\end{enumerate}
+
+\end{document}
